@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS students (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   user_id UUID REFERENCES users(id) ON DELETE CASCADE,
   enrollment_no VARCHAR(20) NOT NULL UNIQUE,
+  roll_no VARCHAR(20),
   department_id UUID REFERENCES departments(id),
   semester INTEGER NOT NULL DEFAULT 1,
   academic_year VARCHAR(10),

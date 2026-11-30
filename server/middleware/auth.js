@@ -9,7 +9,8 @@ const authenticate = async (req, res, next) => {
     }
 
     const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const jwtSecret = process.env.JWT_SECRET || 'smartcampus_erp_jwt_secret_2024_change_in_production';
+    const decoded = jwt.verify(token, jwtSecret);
 
     const result = await pool.query('SELECT id, name, email, role, is_active FROM users WHERE id = $1', [decoded.id]);
     if (result.rows.length === 0 || !result.rows[0].is_active) {

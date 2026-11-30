@@ -3,11 +3,13 @@ const mockStore = require('../services/mockStore');
 const bcrypt = require('bcryptjs');
 require('dotenv').config({ path: require('path').join(__dirname, '../.env') });
 
+const DEFAULT_NEON_DATABASE_URL = 'postgresql://neondb_owner:npg_ZRDAWgzw2mT4@ep-lingering-resonance-aojofh15-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require';
+
 const connectionString =
   process.env.DATABASE_URL ||
   process.env.POSTGRES_URL ||
   process.env.NEON_DATABASE_URL ||
-  null;
+  DEFAULT_NEON_DATABASE_URL;
 
 const isRemoteDb = Boolean(
   connectionString ||
@@ -46,22 +48,23 @@ realPool.on('connect', () => {
 
 realPool.on('error', (err) => {
   poolConnected = false;
-  console.warn('⚠️ Database connection error, fallback to in-memory store:', err.message);
+  console.warn('⚠️ Database connection error:', err.message);
 });
 
-// Smart query wrapper with mock fallback
+// Smart query wrapper
 const query = async (text, params = []) => {
   try {
     const res = await realPool.query(text, params);
     poolConnected = true;
     return res;
   } catch (err) {
-    if (poolConnected || connectionString) {
-      console.warn('⚠️ Postgres query failed, executing with mock store fallback:', err.message);
+    console.error('❌ PostgreSQL Query Error:', err.message);
+    if (isRemoteDb && process.env.NODE_ENV === 'production') {
+      throw err;
     }
   }
 
-  // MOCK STORE QUERY FALLBACK ENGINE
+  // MOCK STORE QUERY FALLBACK ENGINE (Dev only when local DB offline)
   const cleanSql = text.replace(/\s+/g, ' ').trim().toLowerCase();
   
   // 0. SELECT users JOIN students

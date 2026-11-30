@@ -9,6 +9,22 @@ require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Trust Vercel / reverse proxy headers for secure client IP detection
+app.set('trust proxy', 1);
+
+// Normalize URL for Vercel Serverless Function rewrites
+app.use((req, res, next) => {
+  if (req.url.startsWith('/api/index.js')) {
+    const rawPath = req.query && (req.query['0'] || req.query.match || req.query.path);
+    if (rawPath) {
+      req.url = '/api/' + String(rawPath).replace(/^\//, '');
+    } else {
+      req.url = '/api';
+    }
+  }
+  next();
+});
+
 // =============================================
 // MIDDLEWARE
 // =============================================
@@ -42,14 +58,14 @@ const limiter = rateLimit({
 app.use('/api/', limiter);
 
 // Strict brute-force limiter — ONLY for POST /api/auth/login
-// Tracks by IP. 10 failed login attempts per 15 mins per IP.
+// Tracks by IP. 30 failed login attempts per 15 mins per IP.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: 30,
   standardHeaders: true,
   legacyHeaders: false,
   skipSuccessfulRequests: true, // only count FAILED login attempts
-  validate: { xForwardedForHeader: false },
+  validate: { xForwardedForHeader: false, trustProxy: false },
   message: {
     success: false,
     message: 'Too many login attempts from this IP. Please wait 15 minutes before trying again.',
@@ -64,7 +80,7 @@ const sessionLimiter = rateLimit({
   max: 300, // very generous — page refresh, tab focus, etc.
   standardHeaders: true,
   legacyHeaders: false,
-  validate: { xForwardedForHeader: false },
+  validate: { xForwardedForHeader: false, trustProxy: false },
   message: { success: false, message: 'Too many session requests. Please try again shortly.' },
   skip: (req) => req.method === 'OPTIONS',
 });
@@ -91,36 +107,37 @@ const path = require('path');
 
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
-app.use('/api/auth/login', loginLimiter);   // Strict brute-force on login only
-app.use('/api/auth', sessionLimiter);        // Lenient for /me, /change-password, etc.
-app.use('/api/auth', authRoutes);
-app.use('/api/students', studentRoutes);
-app.use('/api/faculty', facultyRoutes);
-app.use('/api/admin', adminRoutes);
-app.use('/api/fees', feeRoutes);
-app.use('/api/attendance', attendanceRoutes);
-app.use('/api/exams', examRoutes);
-app.use('/api/hostel', hostelRoutes);
-app.use('/api/nodues', noDuesRoutes);
-app.use('/api/gatepass', gatePassRoutes);
-app.use('/api/notifications', notificationRoutes);
-app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/workflow', workflowRoutes);
-app.use('/api/applications', applicationRoutes);
-app.use('/api/library', libraryRoutes);
+const mountRoutes = (prefix = '/api') => {
+  app.use(`${prefix}/auth/login`, loginLimiter);   // Strict brute-force on login only
+  app.use(`${prefix}/auth`, sessionLimiter);        // Lenient for /me, /change-password, etc.
+  app.use(`${prefix}/auth`, authRoutes);
+  app.use(`${prefix}/students`, studentRoutes);
+  app.use(`${prefix}/faculty`, facultyRoutes);
+  app.use(`${prefix}/admin`, adminRoutes);
+  app.use(`${prefix}/fees`, feeRoutes);
+  app.use(`${prefix}/attendance`, attendanceRoutes);
+  app.use(`${prefix}/exams`, examRoutes);
+  app.use(`${prefix}/hostel`, hostelRoutes);
+  app.use(`${prefix}/nodues`, noDuesRoutes);
+  app.use(`${prefix}/gatepass`, gatePassRoutes);
+  app.use(`${prefix}/notifications`, notificationRoutes);
+  app.use(`${prefix}/dashboard`, dashboardRoutes);
+  app.use(`${prefix}/workflow`, workflowRoutes);
+  app.use(`${prefix}/applications`, applicationRoutes);
+  app.use(`${prefix}/library`, libraryRoutes);
 
-
-// =============================================
-// HEALTH CHECK
-// =============================================
-app.get('/api/health', (req, res) => {
-  res.json({ 
-    success: true, 
-    message: 'SmartCampus ERP API is running',
-    timestamp: new Date().toISOString(),
-    version: '1.0.0'
+  app.get(`${prefix}/health`, (req, res) => {
+    res.json({ 
+      success: true, 
+      message: 'SmartCampus ERP API is running',
+      timestamp: new Date().toISOString(),
+      version: '1.0.0'
+    });
   });
-});
+};
+
+mountRoutes('/api');
+mountRoutes('');
 
 // =============================================
 // ERROR HANDLING

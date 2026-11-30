@@ -111,15 +111,15 @@ function getFriendlyError(err) {
   const msg    = err.response?.data?.message;
 
   if (status === 400) return msg || 'Please check the information you entered.';
-  if (status === 401) return 'Incorrect email/registration number or password. Please try again.';
+  if (status === 401) return msg || 'Incorrect email/registration number or password. Please try again.';
   if (status === 403) return msg || 'You do not have permission to access this role. Please select the correct tab.';
-  if (status === 404) return 'Login service not found. Please contact support.';
+  if (status === 404) return msg || 'Login service endpoint not found (404). Please check backend routing.';
   if (status === 429) {
     const retry = err.response?.data?.retryAfter;
-    return `Too many login attempts. Please wait ${retry || 15} minutes before trying again.`;
+    return msg || `Too many login attempts. Please wait ${retry || 15} minutes before trying again.`;
   }
-  if (status >= 500) return 'A server error occurred. Please try again in a moment.';
-  return msg || 'Login failed. Please try again.';
+  if (status >= 500) return msg || 'A database or server error occurred. Please try again shortly.';
+  return msg || 'Login failed. Please check your credentials.';
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

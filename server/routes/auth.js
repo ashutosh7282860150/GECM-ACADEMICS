@@ -119,12 +119,14 @@ router.post('/login', async (req, res) => {
       if (!allowedRoles.includes(user.role)) {
         // Tell the user which tab they should use instead
         const friendlyRole = {
-          student:  'Student',
-          faculty:  'Faculty',
-          hod:      'Faculty',
-          warden:   'Administrator',
-          accounts: 'Administrator',
-          admin:    'Administrator',
+          student:   'Student',
+          faculty:   'Faculty',
+          hod:       'Faculty',
+          warden:    'Administrator',
+          accounts:  'Administrator',
+          librarian: 'Administrator',
+          library:   'Administrator',
+          admin:     'Administrator',
         }[user.role] || user.role;
 
         return res.status(403).json({
@@ -158,9 +160,10 @@ router.post('/login', async (req, res) => {
     }
 
     // ── Sign JWT ───────────────────────────────────────────────────────────
+    const jwtSecret = process.env.JWT_SECRET || 'smartcampus_erp_jwt_secret_2024_change_in_production';
     const token = jwt.sign(
       { id: user.id, role: user.role, email: user.email },
-      process.env.JWT_SECRET,
+      jwtSecret,
       { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
     );
 
@@ -184,10 +187,10 @@ router.post('/login', async (req, res) => {
     });
 
   } catch (err) {
-    console.error('Login error:', err);
+    console.error('❌ Login error stack:', err);
     return res.status(500).json({
       success: false,
-      message: 'An error occurred during login. Please try again.'
+      message: 'Authentication service encountered a server error. Please try again shortly.'
     });
   }
 });

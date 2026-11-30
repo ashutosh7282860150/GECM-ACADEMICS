@@ -77,6 +77,8 @@ export default function InstitutionalLandingPage({ initialOpenLogin = false }) {
         hod: '/faculty/dashboard',
         warden: '/warden/dashboard',
         accounts: '/accounts/dashboard',
+        librarian: '/library/dashboard',
+        library: '/library/dashboard',
         admin: '/admin/dashboard',
       };
       navigate(ROLE_REDIRECT[loggedUser.role] || '/student/dashboard');
@@ -85,17 +87,19 @@ export default function InstitutionalLandingPage({ initialOpenLogin = false }) {
       const msg = err?.response?.data?.message;
       // Use toast IDs to prevent duplicate toasts from double-clicks or retries
       if (!err?.response) {
-        toast.error('Unable to reach the server. Please check your connection.', { id: 'landing-login-err', duration: 5000 });
+        toast.error('Unable to reach the server. Please check your connection or backend status.', { id: 'landing-login-err', duration: 5000 });
       } else if (status === 401) {
-        toast.error('Incorrect email/registration number or password.', { id: 'landing-login-err', duration: 4000 });
+        toast.error(msg || 'Incorrect email/registration number or password.', { id: 'landing-login-err', duration: 4000 });
       } else if (status === 403) {
         toast.error(msg || 'Access denied. Please select the correct role tab.', { id: 'landing-login-err', duration: 5000 });
+      } else if (status === 404) {
+        toast.error(msg || 'Authentication service endpoint not found (404).', { id: 'landing-login-err', duration: 5000 });
       } else if (status === 429) {
-        toast.error('Too many attempts. Please wait before trying again.', { id: 'landing-login-err', duration: 8000 });
+        toast.error(msg || 'Too many attempts. Please wait before trying again.', { id: 'landing-login-err', duration: 8000 });
       } else if (status >= 500) {
-        toast.error('Server error. Please try again in a moment.', { id: 'landing-login-err', duration: 5000 });
+        toast.error(msg || 'Server or database error. Please try again shortly.', { id: 'landing-login-err', duration: 5000 });
       } else {
-        toast.error(msg || 'Login failed. Please try again.', { id: 'landing-login-err', duration: 4000 });
+        toast.error(msg || 'Login failed. Please check your credentials.', { id: 'landing-login-err', duration: 4000 });
       }
     } finally {
       setLoading(false);
@@ -121,6 +125,8 @@ export default function InstitutionalLandingPage({ initialOpenLogin = false }) {
       hod: '/faculty/dashboard',
       warden: '/warden/dashboard',
       accounts: '/accounts/dashboard',
+      librarian: '/library/dashboard',
+      library: '/library/dashboard',
       admin: '/admin/dashboard',
     };
     return ROLE_REDIRECT[user.role] || '/student/dashboard';

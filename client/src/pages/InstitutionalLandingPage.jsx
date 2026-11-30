@@ -88,12 +88,16 @@ export default function InstitutionalLandingPage({ initialOpenLogin = false }) {
       // Use toast IDs to prevent duplicate toasts from double-clicks or retries
       if (!err?.response) {
         toast.error('Unable to reach the server. Please check your connection or backend status.', { id: 'landing-login-err', duration: 5000 });
+      } else if (status === 400) {
+        toast.error(msg || 'Please enter both valid email/registration number and password.', { id: 'landing-login-err', duration: 4000 });
       } else if (status === 401) {
         toast.error(msg || 'Incorrect email/registration number or password.', { id: 'landing-login-err', duration: 4000 });
       } else if (status === 403) {
         toast.error(msg || 'Access denied. Please select the correct role tab.', { id: 'landing-login-err', duration: 5000 });
       } else if (status === 404) {
         toast.error(msg || 'Authentication service endpoint not found (404).', { id: 'landing-login-err', duration: 5000 });
+      } else if (status === 405) {
+        toast.error('Request method not supported by serverless routing (405).', { id: 'landing-login-err', duration: 5000 });
       } else if (status === 429) {
         toast.error(msg || 'Too many attempts. Please wait before trying again.', { id: 'landing-login-err', duration: 8000 });
       } else if (status >= 500) {

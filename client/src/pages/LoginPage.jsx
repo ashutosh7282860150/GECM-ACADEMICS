@@ -114,6 +114,7 @@ function getFriendlyError(err) {
   if (status === 401) return msg || 'Incorrect email/registration number or password. Please try again.';
   if (status === 403) return msg || 'You do not have permission to access this role. Please select the correct tab.';
   if (status === 404) return msg || 'Login service endpoint not found (404). Please check backend routing.';
+  if (status === 405) return 'Request method not supported by serverless routing (405).';
   if (status === 429) {
     const retry = err.response?.data?.retryAfter;
     return msg || `Too many login attempts. Please wait ${retry || 15} minutes before trying again.`;

@@ -14,12 +14,13 @@ app.set('trust proxy', 1);
 
 // Normalize URL for Vercel Serverless Function rewrites
 app.use((req, res, next) => {
-  if (req.url.startsWith('/api/index.js')) {
+  if (req.url.startsWith('/api/index.js') || req.url.startsWith('/index.js') || req.url.startsWith('/api/index')) {
     const rawPath = req.query && (req.query['0'] || req.query.match || req.query.path);
     if (rawPath) {
       req.url = '/api/' + String(rawPath).replace(/^\//, '');
     } else {
-      req.url = '/api';
+      const stripped = req.url.replace(/^(\/api)?\/index(\.js)?/, '');
+      req.url = stripped ? ('/api' + stripped) : '/api';
     }
   }
   next();
@@ -37,8 +38,18 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Serverless & standard body parsing support
+// Checks if @vercel/node already parsed the body before invoking Express parsers
+app.use((req, res, next) => {
+  if (req.body && typeof req.body === 'object' && Object.keys(req.body).length > 0) {
+    return next();
+  }
+  express.json({ limit: '10mb' })(req, res, (err) => {
+    if (err) return next(err);
+    express.urlencoded({ extended: true, limit: '10mb' })(req, res, next);
+  });
+});
 
 // Global API rate limiter (generous - prevents abuse but not normal use)
 const limiter = rateLimit({
@@ -65,6 +76,7 @@ const loginLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skipSuccessfulRequests: true, // only count FAILED login attempts
+  skip: (req) => req.method === 'OPTIONS', // Never block CORS preflight
   validate: { xForwardedForHeader: false, trustProxy: false },
   message: {
     success: false,

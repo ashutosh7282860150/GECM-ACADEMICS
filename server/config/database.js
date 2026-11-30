@@ -3,7 +3,7 @@ const mockStore = require('../services/mockStore');
 const bcrypt = require('bcryptjs');
 require('dotenv').config({ path: require('path').join(__dirname, '../.env') });
 
-const DEFAULT_NEON_DATABASE_URL = 'postgresql://neondb_owner:npg_ZRDAWgzw2mT4@ep-lingering-resonance-aojofh15-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require';
+const DEFAULT_NEON_DATABASE_URL = 'postgresql://neondb_owner:npg_ZRDAWgzw2mT4@ep-lingering-resonance-aojofh15-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
 
 const connectionString =
   process.env.DATABASE_URL ||

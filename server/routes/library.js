@@ -3,7 +3,7 @@ const router = express.Router();
 const pool = require('../config/database');
 const mockStore = require('../services/mockStore');
 const { authenticate, authorize } = require('../middleware/auth');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID: uuidv4 } = require('crypto');
 
 // In-memory library store (synced with mockStore)
 if (!mockStore.libraryBooks) {

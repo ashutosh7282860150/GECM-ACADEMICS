@@ -3,7 +3,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const compression = require('compression');
-const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 
 const app = express();
@@ -40,8 +40,26 @@ app.use(cors({
 }));
 
 // Serverless & standard body parsing support
-// Checks if @vercel/node already parsed the body before invoking Express parsers
+// Handles pre-parsed objects, Buffers, raw JSON strings (from @vercel/node), or readable streams
 app.use((req, res, next) => {
+  if (Buffer.isBuffer(req.body)) {
+    try {
+      const str = req.body.toString('utf8').trim();
+      req.body = str ? JSON.parse(str) : {};
+    } catch (_) {
+      req.body = {};
+    }
+    return next();
+  }
+  if (typeof req.body === 'string') {
+    try {
+      const str = req.body.trim();
+      req.body = str ? JSON.parse(str) : {};
+    } catch (_) {
+      req.body = {};
+    }
+    return next();
+  }
   if (req.body && typeof req.body === 'object' && Object.keys(req.body).length > 0) {
     return next();
   }
@@ -57,7 +75,7 @@ const limiter = rateLimit({
   max: parseInt(process.env.RATE_LIMIT_MAX) || 500,
   standardHeaders: true,
   legacyHeaders: false,
-  validate: { xForwardedForHeader: false }, // suppress proxy-header warning in dev
+  validate: false,
   message: { success: false, message: 'Too many requests, please try again later.' },
   skip: (req) => {
     if (req.method === 'OPTIONS') return true;
@@ -77,13 +95,12 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
   skipSuccessfulRequests: true, // only count FAILED login attempts
   skip: (req) => req.method === 'OPTIONS', // Never block CORS preflight
-  validate: { xForwardedForHeader: false, trustProxy: false },
+  validate: false,
   message: {
     success: false,
     message: 'Too many login attempts from this IP. Please wait 15 minutes before trying again.',
     retryAfter: 15
   },
-  keyGenerator: (req) => ipKeyGenerator(req), // IPv4 + IPv6 safe per-IP tracking
 });
 
 // Lenient limiter for /me and /change-password (called frequently by the app)
@@ -92,7 +109,7 @@ const sessionLimiter = rateLimit({
   max: 300, // very generous — page refresh, tab focus, etc.
   standardHeaders: true,
   legacyHeaders: false,
-  validate: { xForwardedForHeader: false, trustProxy: false },
+  validate: false,
   message: { success: false, message: 'Too many session requests. Please try again shortly.' },
   skip: (req) => req.method === 'OPTIONS',
 });
